@@ -220,3 +220,41 @@ func (s *cloudStub) last() seenReq {
 	defer s.mu.Unlock()
 	return s.seen[len(s.seen)-1]
 }
+
+func TestCloudPQCServicesAndCheckoutURL(t *testing.T) {
+	_, c := newCloudStub(t, func(r seenReq) (int, any) {
+		t.Errorf("no request expected, got %s %s", r.Method, r.Path)
+		return 500, nil
+	})
+	svc := c.PQC.Services()
+	var items []string
+	for _, s := range svc {
+		items = append(items, s.Item)
+	}
+	if want := []string{"pq_review", "pq_review_large", "pq_essentials", "pq_growth", "pq_fix_pack", "enterprise"}; !reflect.DeepEqual(items, want) {
+		t.Fatalf("items %v", items)
+	}
+	if svc[0] != (PQService{Item: "pq_review", Name: "Readiness Review (up to 10 repositories)", Kind: "one_time"}) || svc[5].Kind != "contact" || svc[2].Kind != "monthly" {
+		t.Fatalf("services %+v", svc)
+	}
+	svc[0].Item = "changed"
+	if PQServices()[0].Item != "pq_review" {
+		t.Fatal("PQServices shares its slice")
+	}
+	for _, tc := range []struct{ item, code, email, want string }{
+		{"pq_review", "", "", "https://app.kosa8.com/pay/service/pq_review"},
+		{"pq_growth", "SPRING 25", "a+b@acme.com", "https://app.kosa8.com/pay/service/pq_growth?code=SPRING%2025&email=a%2Bb%40acme.com"},
+		{"pq_fix_pack", "", "x@y.io", "https://app.kosa8.com/pay/service/pq_fix_pack?email=x%40y.io"},
+		{"enterprise", "X", "", "https://cal.com/kosa8/30min"},
+	} {
+		got, err := c.PQC.CheckoutURL(tc.item, tc.code, tc.email)
+		if err != nil || got != tc.want {
+			t.Errorf("CheckoutURL(%q) = %q, %v; want %q", tc.item, got, err, tc.want)
+		}
+	}
+	for _, bad := range []string{"nope", "", "PQ_REVIEW"} {
+		if _, err := PQCheckoutURL(bad, "", ""); !errors.Is(err, ErrUsage) {
+			t.Errorf("PQCheckoutURL(%q) err %v, want ErrUsage", bad, err)
+		}
+	}
+}

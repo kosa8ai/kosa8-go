@@ -245,6 +245,10 @@ Reports and attestations are self-assessments with evidence, not certifications:
 certifies an application as post-quantum. For expert help planning or carrying out a migration,
 see [kosa8.com/post-quantum-migration](https://kosa8.com/post-quantum-migration).
 
+Post-quantum services: `cloud.PQC.Services()` lists them (`Item`, `Name`, `Kind`) and
+`cloud.PQC.CheckoutURL("pq_review", code, email)` gives the page that pays for one, with no network
+call (`enterprise` gives a booking link). Prices are at https://kosa8.com/pricing/#pq-services.
+
 ### Secrets and Pipelines
 
 ```go

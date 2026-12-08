@@ -2,6 +2,8 @@ package kosa8
 
 import (
 	"context"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -480,4 +482,76 @@ func (p *CloudPQC) Verify(ctx context.Context, content Info, signature *CloudPQC
 	}
 	err := p.c.request(ctx, "POST", "/v1/pqc/verify", map[string]any{"content": content, "signature": signature}, &r)
 	return r, err
+}
+
+// PQCheckoutBase is where a post-quantum service is paid for: PQCheckoutBase + item.
+const PQCheckoutBase = "https://app.kosa8.com/pay/service/"
+
+// PQEnterpriseURL is where the Enterprise service starts: a call with kosa8's people.
+const PQEnterpriseURL = "https://cal.com/kosa8/30min"
+
+// PQService is one of kosa8's post-quantum services. Kind is one_time,
+// monthly or contact. Prices are at https://kosa8.com/pricing/#pq-services.
+type PQService struct {
+	Item string `json:"item"`
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+var pqServices = [...]PQService{
+	{Item: "pq_review", Name: "Readiness Review (up to 10 repositories)", Kind: "one_time"},
+	{Item: "pq_review_large", Name: "Readiness Review (up to 50 repositories)", Kind: "one_time"},
+	{Item: "pq_essentials", Name: "Essentials retainer", Kind: "monthly"},
+	{Item: "pq_growth", Name: "Growth retainer (3-month minimum)", Kind: "monthly"},
+	{Item: "pq_fix_pack", Name: "5 extra fix pull requests", Kind: "one_time"},
+	{Item: "enterprise", Name: "Enterprise", Kind: "contact"},
+}
+
+// PQServices lists kosa8's post-quantum services, a fresh slice each call.
+// No prices here; they are at https://kosa8.com/pricing/#pq-services.
+func PQServices() []PQService {
+	out := make([]PQService, len(pqServices))
+	copy(out, pqServices[:])
+	return out
+}
+
+// PQCheckoutURL answers the page that pays for one post-quantum service,
+// with no network call: PQCheckoutBase + item, with code (a discount or
+// referral code) and email as URL-encoded query parameters when not empty.
+// "enterprise" answers PQEnterpriseURL. An item not in PQServices is a
+// KindUsage error (errors.Is(err, ErrUsage)).
+func PQCheckoutURL(item, code, email string) (string, error) {
+	known := false
+	names := make([]string, 0, len(pqServices))
+	for _, s := range pqServices {
+		names = append(names, s.Item)
+		known = known || s.Item == item
+	}
+	if !known {
+		return "", usage("unknown post-quantum service %q; it is one of %s", item, strings.Join(names, ", "))
+	}
+	if item == "enterprise" {
+		return PQEnterpriseURL, nil
+	}
+	esc := func(v string) string { return strings.ReplaceAll(url.QueryEscape(v), "+", "%20") }
+	var q []string
+	if code != "" {
+		q = append(q, "code="+esc(code))
+	}
+	if email != "" {
+		q = append(q, "email="+esc(email))
+	}
+	u := PQCheckoutBase + item
+	if len(q) > 0 {
+		u += "?" + strings.Join(q, "&")
+	}
+	return u, nil
+}
+
+// Services lists kosa8's post-quantum services (no network); see PQServices.
+func (p *CloudPQC) Services() []PQService { return PQServices() }
+
+// CheckoutURL answers the page that pays for one service (no network); see PQCheckoutURL.
+func (p *CloudPQC) CheckoutURL(item, code, email string) (string, error) {
+	return PQCheckoutURL(item, code, email)
 }
