@@ -212,6 +212,43 @@ An agent never approves its own action: `Bots.Enable`, `Bots.ResumeAll` and `App
 `Reject` need a person's key and otherwise return `kosa8.ErrHumanApprovalRequired`. A person
 approves in the web app, the desktop app, the CLI or Slack. `Bots.PauseAll` stops everything.
 
+### Post-quantum cryptography
+
+`cloud.PQC` scans a repository of the org's connected GitHub in a fresh sandbox (static checks,
+no AI), probes live TLS endpoints for hybrid X25519MLKEM768, runs the pq-* AI agents you pick
+(a read-only answer or a draft pull request each) and writes a report signed with Ed25519 and
+ML-DSA-65 (FIPS 204).
+
+```go
+job, _ := cloud.PQC.Scan(ctx, kosa8.CloudPQCScanOptions{
+	Repo:      "acme/api",
+	Ref:       "main",
+	Endpoints: []string{"api.acme.com"},
+	Agents:    []string{"pq-inventory"},
+	Gate:      &kosa8.CloudPQCGate{MinScore: kosa8.Ptr(70)}, // pass or fail for CI
+})
+job, err := cloud.PQC.Wait(ctx, job.ID, 10*time.Second, 30*time.Minute) // ErrTimeout past 30 min
+fmt.Println(*job.Score, job.Fix)
+md, _ := cloud.PQC.Report(ctx, job.ID) // the signed report as Markdown
+v, _ := cloud.PQC.Verify(ctx, job.Report.Content, job.Report.Signature) // v.Valid: both signatures
+
+att, _ := cloud.PQC.Attest(ctx, false) // what kosa8 observed for the org, valid 30 days
+posture, _ := cloud.PQC.Posture(ctx)   // each running sandbox, agent key, latest attestation
+```
+
+Also `Catalog` (the checks and agents), `ScanRepos` (several repositories as one program with a
+combined report), `Program`, `Jobs`, `Job`, `Cancel`, `Attestations`, `Attestation`,
+`AttestationReport`, `Share` / `Unshare` (a public link, admin) and `Key` (the public keys, to
+check a report offline).
+
+Reports and attestations are self-assessments with evidence, not certifications: no body
+certifies an application as post-quantum. For expert help planning or carrying out a migration,
+see [kosa8.com/post-quantum-migration](https://kosa8.com/post-quantum-migration).
+
+Post-quantum services: `cloud.PQC.Services()` lists them (`Item`, `Name`, `Kind`) and
+`cloud.PQC.CheckoutURL("pq_review", code, email)` gives the page that pays for one, with no network
+call (`enterprise` gives a booking link). Prices are at https://kosa8.com/pricing/#pq-services.
+
 ### Secrets and Pipelines
 
 ```go

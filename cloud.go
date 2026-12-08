@@ -90,6 +90,7 @@ type Cloud struct {
 	GitHub     *CloudGitHub     // the org's connected GitHub: status, repos, branches
 	Bots       *CloudBots       // Autopilot bots: templates, plans, runs, pause-all
 	Approvals  *CloudApprovals  // bot actions waiting for a person's decision
+	PQC        *CloudPQC        // post-quantum scans, signed reports, attestations
 }
 
 func checkCloudBase(raw string) (string, error) {
@@ -176,6 +177,7 @@ func NewCloud(o CloudOptions) (*Cloud, error) {
 	c.GitHub = &CloudGitHub{c: c}
 	c.Bots = &CloudBots{c: c}
 	c.Approvals = &CloudApprovals{c: c}
+	c.PQC = &CloudPQC{c: c}
 	return c, nil
 }
 
