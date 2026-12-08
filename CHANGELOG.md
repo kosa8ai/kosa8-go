@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.11.0 - 2026-12-08
+## v0.11.0 - unreleased
 
 - Post-quantum cryptography: `Cloud.PQC` with `Catalog`, `Scan` (repo, ref, endpoints, checks,
   agents, gate), `ScanRepos` (one program over several repositories), `Jobs`, `Job`, `Wait`
