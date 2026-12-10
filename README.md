@@ -388,7 +388,7 @@ and its sentence in `Message`. All of these also match `kosa8.ErrAPI`.
 
 Each also has `e.FailureClass` (`infra`, `quota`, `client`, `timeout`) and `e.Retryable`.
 
-A new organization starts on the free Starter plan (no card): past its allowance or limits, or with
+An organization needs a paid plan (https://kosa8.com/pricing/): past its plan's limits, or with
 no plan at all, creating a sandbox fails with `ErrPaymentRequired` (402 `starter_limit` or
 `plan_required`; Starter's running limit is a 429 `starter_limit`), with `e.Quota` and `e.UpgradeURL` set.
 
