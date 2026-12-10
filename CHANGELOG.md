@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.1 - 2026-12-09
+
+- LICENSE is the plain MIT text, so pkg.go.dev and GitHub detect the license; the scope note moved to NOTICE. No code changes.
+
 ## v0.10.0 - 2026-11-25
 
 - `NewCloud` with no `APIKey` and no `KOSA8_API_KEY` uses the key `kosa8 login` keeps in `~/.kosa8/cloud.json` (and its `api_url` unless `BaseURL` or `KOSA8_CLOUD_URL` is set). The no-key error names `kosa8 login`.
