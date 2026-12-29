@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.11.0 - 2026-12-28
+
+- Quick jobs: `box.QuickJobs(ctx)` lists what a sandbox can do in plain words, `box.QuickPlan(ctx, "find my biggest files")` turns words into a job, and `box.QuickRun` / `box.QuickRunPlan` does it and answers with a sentence. A command kosa8 AI wrote runs only with `confirmed` true (`ErrNotConfirmed` otherwise).
+- Recommendations: `c.Recommend(ctx)`, `c.PlanStart(ctx, "make a quiz", "")` and `box.QuickNext(ctx, "")`.
+
 ## v0.10.1 - 2026-12-09
 
 - LICENSE is the plain MIT text, so pkg.go.dev and GitHub detect the license; the scope note moved to NOTICE. No code changes.
